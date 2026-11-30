@@ -52,9 +52,7 @@ class SubscriptionViewController @Inject() (
           connector.view(amlsRegistrationNumber.regNum) map { response =>
             val feModel: SubscriptionView = response
             logger.info(s"$prefix - Subscription view returned - amlsRegNo: ${amlsRegistrationNumber.regNum}")
-            logger.debug(s"$prefix - Converted model: $feModel")
             val json                      = Json.toJson(feModel)
-            logger.debug(s"$prefix - Response JSON: $json")
             Ok(json)
           } recoverWith {
             case e @ HttpStatusException(status, Some(body)) =>
