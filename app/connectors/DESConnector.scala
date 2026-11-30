@@ -48,7 +48,6 @@ class DESConnector(applicationConfig: ApplicationConfig) extends HttpResponseHel
       logger.info(
         s"$prefix - DES response received - status: ${response.status}, CorrelationId: ${response.header("CorrelationId").getOrElse("")}"
       )
-      logger.debug(s"$prefix - DES response body: ${response.body}")
     } else logger.warn(s"$prefix - Non-OK status or invalid JSON from DES - $details")
   }
 
