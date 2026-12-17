@@ -16,7 +16,7 @@
 
 package controllers
 
-import connectors.DeregisterSubscriptionConnector
+import connectors.des.DeregisterSubscriptionDESConnector
 import domain.AmlsRegistrationNumber
 import models.des.DeregisterSubscriptionRequest
 import play.api.libs.json._
@@ -28,7 +28,7 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class DeregisterSubscriptionController @Inject() (
-  deregisterSubscriptionConnector: DeregisterSubscriptionConnector,
+  deregisterSubscriptionDESConnector: DeregisterSubscriptionDESConnector,
   implicit val apiRetryHelper: ApiRetryHelper,
   authAction: AuthAction,
   bodyParsers: PlayBodyParsers,
@@ -43,7 +43,7 @@ class DeregisterSubscriptionController @Inject() (
         case Right(amlsRegistrationNumber) =>
           Json.fromJson[DeregisterSubscriptionRequest](request.body) match {
             case JsSuccess(body, _) =>
-              deregisterSubscriptionConnector.deregistration(amlsRegistrationNumber.regNum, body) map { response =>
+              deregisterSubscriptionDESConnector.deregistration(amlsRegistrationNumber.regNum, body) map { response =>
                 Ok(Json.toJson(response))
               }
             case JsError(errors)    =>

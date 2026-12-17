@@ -18,6 +18,7 @@ package connectors
 
 import audit.SubscriptionFailedEvent
 import com.codahale.metrics.Timer
+import connectors.des.SubscribeDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import metrics.API4
@@ -26,7 +27,7 @@ import models.des.SubscriptionRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.{ArgumentCaptor, ArgumentMatchers}
 import org.scalatest.BeforeAndAfter
-import play.api.http.Status._
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import uk.gov.hmrc.audit.HandlerResult
 import uk.gov.hmrc.http.client.RequestBuilder

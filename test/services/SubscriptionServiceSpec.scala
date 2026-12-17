@@ -17,7 +17,7 @@
 package services
 
 import config.ApplicationConfig
-import connectors.{EnrolmentStoreConnector, GovernmentGatewayAdminConnector, SubscribeDESConnector}
+import connectors.{EnrolmentStoreConnector, GovernmentGatewayAdminConnector}
 import exceptions.{DuplicateSubscriptionException, HttpStatusException}
 import generators.AmlsReferenceNumberGenerator
 import models._
@@ -38,6 +38,7 @@ import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse}
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import utils.{ApiRetryHelper, SubscriptionRequestValidator}
 import ch.qos.logback.classic.spi.ILoggingEvent
+import connectors.des.SubscribeDESConnector
 import play.api.Logger
 import uk.gov.hmrc.play.bootstrap.tools.LogCapturing
 

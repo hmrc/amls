@@ -18,7 +18,8 @@ package services
 
 import audit.SubscriptionValidationFailedEvent
 import config.ApplicationConfig
-import connectors.{EnrolmentStoreConnector, GovernmentGatewayAdminConnector, SubscribeDESConnector}
+import connectors.des.SubscribeDESConnector
+import connectors.{EnrolmentStoreConnector, GovernmentGatewayAdminConnector}
 import exceptions.{DuplicateSubscriptionException, HttpExceptionBody, HttpStatusException}
 import models.des.SubscriptionRequest
 import models.enrolment.AmlsEnrolmentKey

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package connectors
+package connectors.des
 
 import audit.DeregisterSubscriptionEvent
 import config.ApplicationConfig
@@ -34,12 +34,12 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class DeregisterSubscriptionConnector @Inject() (
-  private[connectors] val appConfig: ApplicationConfig,
+class DeregisterSubscriptionDESConnector @Inject() (
+  override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics
-) extends DESConnector(appConfig) {
+) extends DESConnector {
 
   def deregistration(amlsRegistrationNumber: String, data: DeregisterSubscriptionRequest)(implicit
     ec: ExecutionContext,

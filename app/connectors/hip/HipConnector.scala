@@ -14,32 +14,37 @@
  * limitations under the License.
  */
 
-package connectors
+package connectors.hip
 
 import config.ApplicationConfig
 import play.api.Logging
-import play.mvc.Http.HeaderNames
+import play.mvc.Http.{HeaderNames, MimeTypes}
 import uk.gov.hmrc.http.HttpResponse
-import utils.*
+import utils.HttpResponseHelper
 
-import javax.inject.Singleton
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
-@Singleton
-class DESConnector(applicationConfig: ApplicationConfig) extends HttpResponseHelper with Logging {
+trait HipConnector extends HttpResponseHelper with Logging {
 
-  private[connectors] val baseUrl: String = applicationConfig.desUrl
-  private[connectors] val token: String   = s"Bearer ${applicationConfig.desToken}"
-  private[connectors] val env: String     = applicationConfig.desEnv
+  private[connectors] val appConfig: ApplicationConfig
+
+  private[connectors] val baseUrl: String = appConfig.hipUrl
   private[connectors] val requestUrl      = "anti-money-laundering/subscription"
   private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl"
 
-  protected def desHeaders: Seq[(String, String)] = Seq(
-    "Authorization"          -> token,
-    "Environment"            -> env,
-    HeaderNames.ACCEPT       -> "application/json",
-    HeaderNames.CONTENT_TYPE -> "application/json;charset=utf-8"
-  )
+  protected def hipHeaders(correlationId: String): Seq[(String, String)] =
+    Seq(
+      HeaderNames.ACCEPT      -> MimeTypes.JSON,
+      "correlationid"         -> correlationId,
+      "X-Originating-System"  -> "MDTP",
+      "X-Receipt-Date"        -> DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)),
+      "X-Transmitting-System" -> "HIP",
+      "Authorization"         -> s"Basic ${appConfig.hipAuthorizationToken}"
+    )
 
+  // TODO AD - Consider moving to a trait above this as it's replicated in HipConnector and DESConnector
   // $COVERAGE-OFF$
   def logHttpResponse(prefix: String, response: HttpResponse, success: Boolean): Unit = {
     val details =

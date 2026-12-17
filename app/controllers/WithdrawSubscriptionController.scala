@@ -16,7 +16,7 @@
 
 package controllers
 
-import connectors.WithdrawSubscriptionConnector
+import connectors.des.WithdrawSubscriptionDESConnector
 import models.des.WithdrawSubscriptionRequest
 import play.api.libs.json._
 import play.api.mvc.{Action, ControllerComponents, PlayBodyParsers}
@@ -29,7 +29,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class WithdrawSubscriptionController @Inject() (
-  connector: WithdrawSubscriptionConnector,
+  connector: WithdrawSubscriptionDESConnector,
   authAction: AuthAction,
   bodyParsers: PlayBodyParsers,
   val cc: ControllerComponents

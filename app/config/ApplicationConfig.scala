@@ -19,6 +19,8 @@ package config
 import com.google.inject.{Inject, Singleton}
 import play.api.{Configuration, Environment}
 
+import java.util.Base64
+
 @Singleton
 class ApplicationConfig @Inject() (config: Configuration, environment: Environment) {
 
@@ -33,6 +35,14 @@ class ApplicationConfig @Inject() (config: Configuration, environment: Environme
   lazy val desToken = config.get[String]("microservice.services.des.auth-token")
   lazy val desEnv   = config.get[String]("microservice.services.des.env")
   lazy val ggUrl    = baseUrl("government-gateway-admin")
+
+  lazy val hipSubscriptions: Boolean = config.get[Boolean]("features.hip.subscription")
+  lazy val hipUrl: String            = baseUrl("hip")
+  private val hipClientIdV1: String  = config.get[String]("microservice.services.hip.clientId")
+  private val hipSecretV1: String    = config.get[String]("microservice.services.hip.secret")
+
+  def hipAuthorizationToken: String =
+    Base64.getEncoder.encodeToString(s"$hipClientIdV1:$hipSecretV1".getBytes("UTF-8"))
 
   // exponential back off configuration
   def maxAttempts   = config.get[Int]("microservice.services.exponential-backoff.max-attempts")

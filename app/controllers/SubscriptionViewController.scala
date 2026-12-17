@@ -16,13 +16,15 @@
 
 package controllers
 
-import connectors.ViewDESConnector
+import connectors.des.ViewSubscriptionDESConnector
+import connectors.hip.ViewHipConnector
 import domain.AmlsRegistrationNumber
 import exceptions.HttpStatusException
 import models.fe.SubscriptionView
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
+import services.SubscriptionViewService
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import utils.{ApiRetryHelper, AuthAction, ControllerHelper}
 
@@ -31,15 +33,13 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class SubscriptionViewController @Inject() (
-  vdc: ViewDESConnector,
+  subscriptionViewService: SubscriptionViewService,
   authAction: AuthAction,
   val cc: ControllerComponents
 )(implicit val apiRetryHelper: ApiRetryHelper, executionContext: ExecutionContext)
     extends BackendController(cc)
     with Logging
     with ControllerHelper {
-
-  private[controllers] def connector: ViewDESConnector = vdc
 
   val prefix = "[SubscriptionViewController][view]"
 
@@ -49,7 +49,7 @@ class SubscriptionViewController @Inject() (
 
       AmlsRegistrationNumber.fromString(amlsRegistrationNumber) match {
         case Right(amlsRegistrationNumber) =>
-          connector.view(amlsRegistrationNumber.regNum) map { response =>
+          subscriptionViewService.view(amlsRegistrationNumber.regNum) map { response =>
             val feModel: SubscriptionView = response
             logger.info(s"$prefix - Subscription view returned - amlsRegNo: ${amlsRegistrationNumber.regNum}")
             val json                      = Json.toJson(feModel)

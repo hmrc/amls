@@ -16,14 +16,14 @@
 
 package controllers
 
-import connectors.WithdrawSubscriptionConnector
+import connectors.des.WithdrawSubscriptionDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import models.des.WithdrawSubscriptionResponse
 import org.mockito.ArgumentMatchers.any
 import play.api.libs.json.{JsValue, Json}
 import play.api.test.FakeRequest
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import utils.{AmlsBaseSpec, AuthAction, SuccessfulAuthAction}
 
 import scala.concurrent.Future
@@ -33,7 +33,7 @@ class WithdrawSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReference
   val authAction: AuthAction = SuccessfulAuthAction
 
   trait Fixture {
-    lazy val desConnector = mock[WithdrawSubscriptionConnector]
+    lazy val desConnector = mock[WithdrawSubscriptionDESConnector]
     val controller        = new WithdrawSubscriptionController(
       connector = desConnector,
       authAction = authAction,

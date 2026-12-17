@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 
-package connectors
+package connectors.des
 
-import audit.SubscriptionViewEvent
+import audit.SubscriptionStatusEvent
 import config.ApplicationConfig
+import connectors.des.DESConnector
 import exceptions.HttpStatusException
-import metrics.{API5, Metrics}
-import models.des.SubscriptionView
-import play.api.http.Status._
-import play.api.libs.json.{JsError, JsSuccess}
+import metrics.{API9, Metrics}
+import models.des
+import models.des.ReadStatusResponse
+import play.api.http.Status.*
+import play.api.libs.json.{JsSuccess, Json, Writes}
+import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps}
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
@@ -33,32 +36,36 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class ViewDESConnector @Inject() (
-  private[connectors] val appConfig: ApplicationConfig,
+class SubscriptionStatusDESConnector @Inject() (
+  override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics
-) extends DESConnector(appConfig) {
+) extends DESConnector {
 
-  def view(
+  def status(amlsRegistrationNumber: String)(implicit
+    ec: ExecutionContext,
+    wr: Writes[ReadStatusResponse],
+    hc: HeaderCarrier,
+    apiRetryHelper: ApiRetryHelper
+  ): Future[ReadStatusResponse] =
+    apiRetryHelper.doWithBackoff(() => statusFunction(amlsRegistrationNumber))
+
+  private def statusFunction(
     amlsRegistrationNumber: String
-  )(implicit ec: ExecutionContext, hc: HeaderCarrier, apiRetryHelper: ApiRetryHelper): Future[SubscriptionView] =
-    apiRetryHelper.doWithBackoff(() => viewFunction(amlsRegistrationNumber))
+  )(implicit ec: ExecutionContext, wr: Writes[ReadStatusResponse], hc: HeaderCarrier): Future[ReadStatusResponse] = {
 
-  private def viewFunction(
-    amlsRegistrationNumber: String
-  )(implicit ec: ExecutionContext, hc: HeaderCarrier): Future[SubscriptionView] = {
-
-    val bodyParser = JsonParsed[SubscriptionView]
-    val timer      = metrics.timer(API5)
-    val prefix     = "[ViewDESConnector][view]"
-
-    val Url = s"$fullUrl/$amlsRegistrationNumber"
+    val prefix     = "[SubscriptionStatusDESConnector][readstatus]"
+    val bodyParser = JsonParsed[ReadStatusResponse]
+    val timer      = metrics.timer(API9)
+    logger.debug(s"$prefix - reg no: $amlsRegistrationNumber")
 
     val audit: Audit = new Audit(AuditHelper.appName, ac)
 
+    val Url = s"$fullUrl/$amlsRegistrationNumber"
+
     httpClientV2
-      .get(url"$Url")
+      .get(url"$Url/status")
       .setHeader(desHeaders: _*)
       .execute[HttpResponse]
       .map { response =>
@@ -67,20 +74,14 @@ class ViewDESConnector @Inject() (
         response
       }
       .flatMap {
-        case status(OK) & bodyParser(JsSuccess(body: SubscriptionView, _)) =>
-          metrics.success(API5)
-          audit.sendDataEvent(SubscriptionViewEvent(amlsRegistrationNumber, body))
-          logger.debug(s"$prefix - Success response")
-          logger.debug(s"$prefix - Response body: $body")
+        case r @ status(OK) & bodyParser(JsSuccess(body: ReadStatusResponse, _)) =>
+          metrics.success(API9)
+          audit.sendDataEvent(SubscriptionStatusEvent(amlsRegistrationNumber, body))
+          logHttpResponse(prefix, r, success = true)
           Future.successful(body)
-        case r @ status(OK) & bodyParser(JsError(errs))                    =>
-          metrics.failed(API5)
-          logger.warn(s"$prefix - Deserialisation Errors: $errs")
-          Future.failed(
-            HttpStatusException(INTERNAL_SERVER_ERROR, Some("Failed to parse the json response from DES (API5)"))
-          )
-        case r @ status(s)                                                 =>
-          metrics.failed(API5)
+        case r @ status(s)                                                       =>
+          metrics.failed(API9)
+          logHttpResponse(prefix, r, success = false)
           logger.warn(s"$prefix - Failure response: $s")
           Future.failed(HttpStatusException(s, Option(r.body)))
       }
@@ -90,10 +91,9 @@ class ViewDESConnector @Inject() (
           Future.failed(e)
         case e                      =>
           timer.stop()
-          metrics.failed(API5)
+          metrics.failed(API9)
           logUnexpectedException(prefix, e)
           Future.failed(HttpStatusException(INTERNAL_SERVER_ERROR, Some(e.getMessage)))
       }
   }
-
 }

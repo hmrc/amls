@@ -18,6 +18,7 @@ package connectors
 
 import audit.{AmendmentEvent, AmendmentEventFailed}
 import com.codahale.metrics.Timer
+import connectors.des.AmendVariationDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import metrics.API6
@@ -26,10 +27,10 @@ import models.des.AmendVariationRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.{ArgumentCaptor, ArgumentMatchers}
 import org.scalatest.BeforeAndAfter
-import play.api.http.Status._
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import uk.gov.hmrc.audit.HandlerResult
-import uk.gov.hmrc.http._
+import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.client.RequestBuilder
 import uk.gov.hmrc.play.audit.http.connector.AuditResult
 import uk.gov.hmrc.play.audit.model.ExtendedDataEvent

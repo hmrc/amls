@@ -16,7 +16,7 @@
 
 package controllers
 
-import connectors.SubscriptionStatusDESConnector
+import connectors.des.SubscriptionStatusDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import models.des

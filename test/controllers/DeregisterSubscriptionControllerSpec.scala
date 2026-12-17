@@ -16,14 +16,14 @@
 
 package controllers
 
-import connectors.DeregisterSubscriptionConnector
+import connectors.des.DeregisterSubscriptionDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import models.des.DeregisterSubscriptionResponse
 import org.mockito.ArgumentMatchers.any
 import play.api.libs.json.{JsValue, Json}
 import play.api.test.FakeRequest
-import play.api.test.Helpers.{contentAsJson, _}
+import play.api.test.Helpers.*
 import utils.{AmlsBaseSpec, ApiRetryHelper, AuthAction, SuccessfulAuthAction}
 
 import scala.concurrent.Future
@@ -33,10 +33,10 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
   val authAction: AuthAction = SuccessfulAuthAction
 
   trait Fixture {
-    lazy val mockDeregConnector: DeregisterSubscriptionConnector = mock[DeregisterSubscriptionConnector]
+    lazy val mockDeregConnector: DeregisterSubscriptionDESConnector = mock[DeregisterSubscriptionDESConnector]
 
     val deregisterSubscriptionController = new DeregisterSubscriptionController(
-      deregisterSubscriptionConnector = mockDeregConnector,
+      deregisterSubscriptionDESConnector = mockDeregConnector,
       apiRetryHelper = mock[ApiRetryHelper],
       authAction = authAction,
       bodyParsers = mockBodyParsers,

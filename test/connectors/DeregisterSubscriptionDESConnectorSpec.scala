@@ -17,59 +17,61 @@
 package connectors
 
 import com.codahale.metrics.Timer
+import connectors.des.DeregisterSubscriptionDESConnector
 import exceptions.HttpStatusException
-import metrics.API8
-import models.des.{WithdrawSubscriptionRequest, WithdrawSubscriptionResponse, WithdrawalReason}
+import generators.AmlsReferenceNumberGenerator
+import metrics.API10
+import models.des
+import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse, DeregistrationReason}
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.any
-import org.scalatest.time.{Millis, Seconds, Span}
+import org.scalatest.time.{Seconds, Span}
 import play.api.http.Status.{BAD_REQUEST, INTERNAL_SERVER_ERROR, OK}
 import play.api.libs.json.Json
 import uk.gov.hmrc.http.client.RequestBuilder
-import uk.gov.hmrc.http.{HttpResponse, StringContextOps}
-import utils.AmlsBaseSpec
+import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps}
+import utils.{AmlsBaseSpec, ApiRetryHelper}
 
 import scala.concurrent.Future
 
-class WithdrawSubscriptionConnectorSpec extends AmlsBaseSpec {
+class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsReferenceNumberGenerator {
 
-  implicit val defaultPatience: PatienceConfig =
-    PatienceConfig(timeout = Span(5, Seconds), interval = Span(500, Millis))
-
-  val withdrawSubscriptionConnector      =
-    new WithdrawSubscriptionConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
+  val connector                          =
+    new DeregisterSubscriptionDESConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
       override private[connectors] val baseUrl: String = "http://localhost:1234"
       override private[connectors] val token: String   = "token"
       override private[connectors] val env: String     = "ist0"
       override private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl"
     }
-  val amlsRegistrationNumber             = "1121212UUUI"
-  val mockTimer                          = mock[Timer.Context]
+  val mockApiRetryHelper                 = mock[ApiRetryHelper]
   val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
+  val successModel                       = DeregisterSubscriptionResponse("2016-09-17T09:30:47Z")
+  val mockTimer                          = mock[Timer.Context]
   when {
-    withdrawSubscriptionConnector.metrics.timer(ArgumentMatchers.eq(API8))
+    connector.metrics.timer(ArgumentMatchers.eq(API10))
   } thenReturn mockTimer
-  val url                                = s"${withdrawSubscriptionConnector.fullUrl}/$amlsRegistrationNumber/withdrawal"
-  val successModel                       = WithdrawSubscriptionResponse("2016-09-17T09:30:47Z")
-  val testRequest                        = WithdrawSubscriptionRequest(
+
+  val url = s"${connector.fullUrl}/$amlsRegistrationNumber/deregistration"
+
+  val testRequest = DeregisterSubscriptionRequest(
     "AEF7234BGG12539GH143856HEA123412",
     "2015-08-23",
-    WithdrawalReason.Other,
+    DeregistrationReason.Other,
     Some("Other Reason")
   )
 
-  "WithdrawSubscriptionConnector" must {
+  "DeregisterSubscriptionConnector" must {
 
     "return successful response for valid request" in {
 
       val response = HttpResponse(
         status = OK,
         json = Json.toJson(successModel),
-        headers = Map(
-          "CorrelationId" -> Seq("my-correlation-id")
-        )
+        headers = Map("CorrelationId" -> Seq("my-correlation-id"))
       )
-      when(withdrawSubscriptionConnector.httpClientV2.post(url"$url")) thenReturn mockRequestBuilder
+      when {
+        connector.httpClientV2.post(url"$url")
+      } thenReturn mockRequestBuilder
       when(
         mockRequestBuilder.setHeader(
           ("Authorization", "token"),
@@ -81,10 +83,10 @@ class WithdrawSubscriptionConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest)) { result =>
-        result mustEqual successModel
-      }
 
+      whenReady(connector.deregistration(amlsRegistrationNumber, testRequest)) {
+        _ mustEqual successModel
+      }
     }
 
     "return failed response on invalid request" in {
@@ -94,7 +96,9 @@ class WithdrawSubscriptionConnectorSpec extends AmlsBaseSpec {
         headers = Map("CorrelationId" -> Seq("my-correlation-id"))
       )
 
-      when(withdrawSubscriptionConnector.httpClientV2.post(url"$url")) thenReturn mockRequestBuilder
+      when {
+        connector.httpClientV2.post(url"$url")
+      } thenReturn mockRequestBuilder
       when(
         mockRequestBuilder.setHeader(
           ("Authorization", "token"),
@@ -106,16 +110,17 @@ class WithdrawSubscriptionConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(connector.deregistration(amlsRegistrationNumber, testRequest).failed) {
         case HttpStatusException(status, body) =>
-          status mustEqual BAD_REQUEST
-          body.getOrElse("").isEmpty mustEqual true
+          status                     must be(BAD_REQUEST)
+          body.getOrElse("").isEmpty must be(true)
       }
     }
 
     "return failed response on exception" in {
-
-      when(withdrawSubscriptionConnector.httpClientV2.post(url"$url")) thenReturn mockRequestBuilder
+      when {
+        connector.httpClientV2.post(url"$url")
+      } thenReturn mockRequestBuilder
       when(
         mockRequestBuilder.setHeader(
           ("Authorization", "token"),
@@ -127,10 +132,18 @@ class WithdrawSubscriptionConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.failed(new Exception("message")))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest).failed) {
-        case HttpStatusException(status, body) =>
-          status must be(INTERNAL_SERVER_ERROR)
-          body   must be(Some("message"))
+
+      whenReady(
+        connector
+          .deregistration(
+            amlsRegistrationNumber,
+            testRequest
+          )
+          .failed,
+        timeout(Span(2, Seconds))
+      ) { case HttpStatusException(status, body) =>
+        status must be(INTERNAL_SERVER_ERROR)
+        body   must be(Some("message"))
       }
     }
   }

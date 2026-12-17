@@ -20,7 +20,7 @@ import models.fe.businessmatching._
 import play.api.libs.json.{Json, OFormat}
 
 case class MlrActivitiesAppliedFor(
-  msb: Boolean,
+  msb: Boolean, // TODO Change all of these to isXxx e.g. isMsb
   hvd: Boolean,
   asp: Boolean,
   tcsp: Boolean,

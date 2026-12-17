@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-package connectors
+package connectors.des
 
 import audit.WithdrawSubscriptionEvent
 import config.ApplicationConfig
+import connectors.des.DESConnector
 import exceptions.HttpStatusException
 import metrics.{API8, Metrics}
 import models.des.{WithdrawSubscriptionRequest, WithdrawSubscriptionResponse}
@@ -34,12 +35,12 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class WithdrawSubscriptionConnector @Inject() (
-  private[connectors] val appConfig: ApplicationConfig,
+class WithdrawSubscriptionDESConnector @Inject() (
+  override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics
-) extends DESConnector(appConfig) {
+) extends DESConnector {
 
   def withdrawal(amlsRegistrationNumber: String, data: WithdrawSubscriptionRequest)(implicit
     ec: ExecutionContext,

@@ -18,9 +18,11 @@ package services
 
 import audit.AmendVariationValidationFailedEvent
 import config.ApplicationConfig
-import connectors._
+import connectors.*
+import connectors.des.{AmendVariationDESConnector, SubscriptionStatusDESConnector, ViewSubscriptionDESConnector}
+import connectors.hip.ViewHipConnector
 import models.Fees
-import models.des.{AmendVariationResponse => DesAmendVariationResponse, _}
+import models.des.{AmendVariationResponse as DesAmendVariationResponse, *}
 import models.fe.AmendVariationResponse
 import play.api.Logging
 import play.api.libs.json.JsObject
@@ -28,7 +30,7 @@ import play.api.libs.json.OFormat.oFormatFromReadsAndOWrites
 import repositories.FeesRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
-import utils._
+import utils.*
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
@@ -36,7 +38,8 @@ import scala.concurrent.{ExecutionContext, Future}
 class AmendVariationService @Inject() (
   private[services] val amendVariationDesConnector: AmendVariationDESConnector,
   private[services] val viewStatusDesConnector: SubscriptionStatusDESConnector,
-  private[services] val viewDesConnector: ViewDESConnector,
+  private[services] val viewSubscriptionDesConnector: ViewSubscriptionDESConnector,
+  private[services] val viewHipConnector: ViewHipConnector,
   private[services] val auditConnector: AuditConnector,
   val amendVariationValidator: AmendVariationValidator,
   val feeResponseRepository: FeesRepository,
@@ -47,6 +50,9 @@ class AmendVariationService @Inject() (
     with DateOfChangeUpdateHelper
     with ChangeIndicatorHelper
     with Logging {
+
+  private[services] lazy val connector: ViewSubscriptionsConnector =
+    if (config.hipSubscriptions) viewHipConnector else viewSubscriptionDesConnector
 
   def t(amendVariationResponse: DesAmendVariationResponse, amlsReferenceNumber: String)(implicit
     f: (DesAmendVariationResponse, String) => Fees
@@ -72,7 +78,7 @@ class AmendVariationService @Inject() (
     hc: HeaderCarrier,
     apiRetryHelper: ApiRetryHelper
   ): Future[AmendVariationRequest] =
-    viewDesConnector.view(amlsRegistrationNumber).map { viewResponse =>
+    connector.view(amlsRegistrationNumber).map { viewResponse =>
       val updatedRequest = updateRequest(desRequest, viewResponse)
       val desRPs         = updateWithResponsiblePeople(desRequest, viewResponse).responsiblePersons
 

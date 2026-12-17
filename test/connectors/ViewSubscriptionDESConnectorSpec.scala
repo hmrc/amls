@@ -17,13 +17,14 @@
 package connectors
 
 import com.codahale.metrics.Timer
+import connectors.des.ViewSubscriptionDESConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import metrics.API5
-import models.des._
+import models.des.*
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchersSugar.eqTo
-import play.api.http.Status._
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import uk.gov.hmrc.http.client.RequestBuilder
 import uk.gov.hmrc.http.{HttpResponse, StringContextOps}
@@ -31,14 +32,15 @@ import utils.{AmlsBaseSpec, ApiRetryHelper}
 
 import scala.concurrent.Future
 
-class ViewDESConnectorSpec extends AmlsBaseSpec with AmlsReferenceNumberGenerator {
+class ViewSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsReferenceNumberGenerator {
 
-  val testDESConnector                   = new ViewDESConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
-    override private[connectors] val baseUrl: String = "http://localhost:1234"
-    override private[connectors] val token: String   = "token"
-    override private[connectors] val env: String     = "ist0"
-    override private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl/"
-  }
+  val testDESConnector                   =
+    new ViewSubscriptionDESConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
+      override private[connectors] val baseUrl: String = "http://localhost:1234"
+      override private[connectors] val token: String   = "token"
+      override private[connectors] val env: String     = "ist0"
+      override private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl/"
+    }
   val mockApiRetryHelper                 = mock[ApiRetryHelper]
   val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
 

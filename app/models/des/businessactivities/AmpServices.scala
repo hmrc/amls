@@ -24,7 +24,7 @@ case class AmpServices(
   auctionHouse: Boolean,
   privateDealer: Boolean,
   intermediary: Boolean,
-  other: AmpServicesOther
+  other: AmpServicesOther // TODO change to otherServices
 )
 
 object AmpServices {

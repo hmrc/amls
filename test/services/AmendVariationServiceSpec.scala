@@ -18,16 +18,17 @@ package services
 
 import com.google.inject.Inject
 import config.ApplicationConfig
-import connectors.{AmendVariationDESConnector, SubscriptionStatusDESConnector, ViewDESConnector}
+import connectors.des.{AmendVariationDESConnector, SubscriptionStatusDESConnector, ViewSubscriptionDESConnector}
+import connectors.hip.ViewHipConnector
 import generators.AmlsReferenceNumberGenerator
 import models.des
 import models.des.responsiblepeople.{RPExtra, ResponsiblePersons}
-import models.des.tradingpremises._
+import models.des.tradingpremises.*
 import models.des.{AmendVariationRequest, DesConstants, ReadStatusResponse}
 import models.fe.AmendVariationResponse
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito._
+import org.mockito.Mockito.*
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatestplus.play.PlaySpec
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
@@ -67,7 +68,8 @@ class AmendVariationServiceSpec
       extends AmendVariationService(
         mock(classOf[AmendVariationDESConnector]),
         mock(classOf[SubscriptionStatusDESConnector]),
-        mock(classOf[ViewDESConnector]),
+        mock(classOf[ViewSubscriptionDESConnector]),
+        mock(classOf[ViewHipConnector]),
         mock(classOf[AuditConnector]),
         mock(classOf[AmendVariationValidator]),
         feeRepo,
@@ -209,7 +211,7 @@ class AmendVariationServiceSpec
       val viewModel = DesConstants.SubscriptionViewModelAPI5
 
       when {
-        avs.viewDesConnector.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
+        avs.viewSubscriptionDesConnector.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
       } thenReturn Future.successful(viewModel)
 
       val testRequest = DesConstants.updateAmendVariationCompleteRequest1.copy(

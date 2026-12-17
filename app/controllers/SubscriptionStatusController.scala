@@ -16,7 +16,7 @@
 
 package controllers
 
-import connectors.SubscriptionStatusDESConnector
+import connectors.des.SubscriptionStatusDESConnector
 import domain.AmlsRegistrationNumber
 import exceptions.HttpStatusException
 import play.api.Logging

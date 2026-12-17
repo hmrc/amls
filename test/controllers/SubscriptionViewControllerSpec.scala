@@ -16,7 +16,6 @@
 
 package controllers
 
-import connectors.ViewDESConnector
 import exceptions.HttpStatusException
 import models.des.DesConstants
 import models.des.businessactivities.{BusinessActivityDetails, ExpectedAMLSTurnover}
@@ -28,7 +27,8 @@ import org.mockito.ArgumentMatchers.any
 import org.scalatest.concurrent.IntegrationPatience
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
+import services.SubscriptionViewService
 import utils.{AmlsBaseSpec, AuthAction, SuccessfulAuthAction}
 
 import scala.concurrent.Future
@@ -37,8 +37,10 @@ class SubscriptionViewControllerSpec extends AmlsBaseSpec with IntegrationPatien
 
   val authAction: AuthAction = SuccessfulAuthAction
 
+  val mockService: SubscriptionViewService = mock[SubscriptionViewService]
+
   val Controller: SubscriptionViewController =
-    new SubscriptionViewController(mock[ViewDESConnector], authAction, mockCC)
+    new SubscriptionViewController(mockService, authAction, mockCC)
 
   val agentDetails = DesConstants.testTradingPremisesAPI5.agentBusinessPremises.fold[Option[Seq[AgentDetails]]](None) {
     x =>
@@ -90,7 +92,7 @@ class SubscriptionViewControllerSpec extends AmlsBaseSpec with IntegrationPatien
     "return a valid response when the amls registration number is valid" in {
 
       when {
-        Controller.connector.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
+        mockService.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
       } thenReturn Future.successful(subscriptionViewModelPhase2)
 
       val result = Controller.view("test", "test", amlsRegistrationNumber)(request)
@@ -103,7 +105,7 @@ class SubscriptionViewControllerSpec extends AmlsBaseSpec with IntegrationPatien
     "return an invalid response when the service fails" in {
 
       when {
-        Controller.connector.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
+        mockService.view(ArgumentMatchers.eq(amlsRegistrationNumber))(any(), any(), any())
       } thenReturn Future.failed(new HttpStatusException(INTERNAL_SERVER_ERROR, Some("message")))
 
       whenReady(Controller.view("test", "test", amlsRegistrationNumber)(request).failed) {

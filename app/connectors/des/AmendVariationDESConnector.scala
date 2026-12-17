@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package connectors
+package connectors.des
 
 import audit.{AmendmentEvent, AmendmentEventFailed}
 import config.ApplicationConfig
@@ -35,11 +35,11 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class AmendVariationDESConnector @Inject() (
-  private[connectors] val appConfig: ApplicationConfig,
+  override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics
-) extends DESConnector(appConfig) {
+) extends DESConnector {
 
   def amend(amlsRegistrationNumber: String, data: des.AmendVariationRequest)(implicit
     ec: ExecutionContext,

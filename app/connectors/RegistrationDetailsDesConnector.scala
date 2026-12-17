@@ -17,6 +17,7 @@
 package connectors
 
 import config.ApplicationConfig
+import connectors.des.DESConnector
 import models.des.registrationdetails.RegistrationDetails
 import play.api.libs.json.{JsError, JsResultException, JsSuccess}
 import play.api.http.Status.OK
@@ -28,9 +29,9 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class RegistrationDetailsDesConnector @Inject() (
-  private[connectors] val appConfig: ApplicationConfig,
+  override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val httpClientV2: HttpClientV2
-) extends DESConnector(appConfig) {
+) extends DESConnector {
 
   def getRegistrationDetails(
     safeId: String
