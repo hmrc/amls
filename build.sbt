@@ -80,10 +80,10 @@ lazy val microservice = Project(appName, file("."))
   .settings(defaultSettings(): _*)
   .settings(
     libraryDependencies ++= appDependencies,
-    excludeDependencies += ExclusionRule("org.lz4", "lz4-java"),
     retrieveManaged := true,
     PlayKeys.playDefaultPort := 8940
   )
+
 
   .configs(IntegrationTest)
   .settings(inConfig(IntegrationTest)(Defaults.testSettings): _*)
@@ -93,4 +93,7 @@ lazy val microservice = Project(appName, file("."))
     addTestReportOption(IntegrationTest, "int-test-reports"),
     IntegrationTest / parallelExecution := false
    )
+  excludeDependencies ++= Seq(
+    ExclusionRule("com.rabbitmq", "amqp-client")
+  )
 
