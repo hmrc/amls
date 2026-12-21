@@ -62,7 +62,7 @@ class WithdrawSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReference
   "WithdrawSubscriptionController" must {
 
     "successfully return success response on valid request" in new Fixture {
-      when(desConnector.withdrawal(any(), any())(any(), any(), any(), any(), any()))
+      when(desConnector.connect(any(), any())(any(), any()))
         .thenReturn(Future.successful(success))
 
       private val result = controller.withdrawal("org", "TestOrgRef", amlsRegistrationNumber)(postRequest)
@@ -85,7 +85,7 @@ class WithdrawSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReference
     }
 
     "return failed response on exception" in new Fixture {
-      when(desConnector.withdrawal(any(), any())(any(), any(), any(), any(), any()))
+      when(desConnector.connect(any(), any())(any(), any()))
         .thenReturn(Future.failed(HttpStatusException(INTERNAL_SERVER_ERROR, Some("message"))))
 
       whenReady(controller.withdrawal("org", "TestOrgRef", amlsRegistrationNumber)(postRequest).failed) {

@@ -18,9 +18,9 @@ package controllers
 
 import connectors.des.DeregisterSubscriptionDESConnector
 import domain.AmlsRegistrationNumber
-import models.des.DeregisterSubscriptionRequest
-import play.api.libs.json._
-import play.api.mvc.{ControllerComponents, PlayBodyParsers}
+import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse}
+import play.api.libs.json.*
+import play.api.mvc.{Action, ControllerComponents, PlayBodyParsers}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import utils.{ApiRetryHelper, AuthAction, ControllerHelper}
 
@@ -37,13 +37,16 @@ class DeregisterSubscriptionController @Inject() (
     extends BackendController(cc)
     with ControllerHelper {
 
-  def deregistration(accountType: String, ref: String, amlsRegistrationNumber: String) =
+  def deregistration(accountType: String, ref: String, amlsRegistrationNumber: String): Action[JsValue] =
     authAction.async(bodyParsers.json) { implicit request =>
       AmlsRegistrationNumber.fromString(amlsRegistrationNumber) match {
         case Right(amlsRegistrationNumber) =>
           Json.fromJson[DeregisterSubscriptionRequest](request.body) match {
             case JsSuccess(body, _) =>
-              deregisterSubscriptionDESConnector.deregistration(amlsRegistrationNumber.regNum, body) map { response =>
+              deregisterSubscriptionDESConnector.connect(
+                amlsRegistrationNumber.regNum,
+                body
+              ) map { response =>
                 Ok(Json.toJson(response))
               }
             case JsError(errors)    =>

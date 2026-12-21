@@ -18,12 +18,13 @@ package connectors.des
 
 import audit.WithdrawSubscriptionEvent
 import config.ApplicationConfig
+import connectors.PostConnector
 import connectors.des.DESConnector
 import exceptions.HttpStatusException
 import metrics.{API8, Metrics}
 import models.des.{WithdrawSubscriptionRequest, WithdrawSubscriptionResponse}
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
-import play.api.libs.json.{JsSuccess, Json, Writes}
+import play.api.libs.json.{JsSuccess, Json}
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps}
@@ -39,22 +40,13 @@ class WithdrawSubscriptionDESConnector @Inject() (
   override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
-  private[connectors] val metrics: Metrics
-) extends DESConnector {
+  private[connectors] val metrics: Metrics,
+  private[connectors] val apiRetryHelper: ApiRetryHelper
+) extends PostConnector[WithdrawSubscriptionRequest, WithdrawSubscriptionResponse](apiRetryHelper)
+    with DESConnector {
 
-  def withdrawal(amlsRegistrationNumber: String, data: WithdrawSubscriptionRequest)(implicit
+  override def interact(amlsRegistrationNumber: String, data: WithdrawSubscriptionRequest)(implicit
     ec: ExecutionContext,
-    wr1: Writes[WithdrawSubscriptionRequest],
-    wr2: Writes[WithdrawSubscriptionResponse],
-    hc: HeaderCarrier,
-    apiRetryHelper: ApiRetryHelper
-  ): Future[WithdrawSubscriptionResponse] =
-    apiRetryHelper.doWithBackoff(() => withdrawalFunction(amlsRegistrationNumber, data))
-
-  private def withdrawalFunction(amlsRegistrationNumber: String, data: WithdrawSubscriptionRequest)(implicit
-    ec: ExecutionContext,
-    wr1: Writes[WithdrawSubscriptionRequest],
-    wr2: Writes[WithdrawSubscriptionResponse],
     hc: HeaderCarrier
   ): Future[WithdrawSubscriptionResponse] = {
     val prefix     = "[WithdrawSubscriptionConnector][withdrawal]"

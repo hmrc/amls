@@ -37,22 +37,22 @@ trait AmlsBaseSpec
     with GuiceOneAppPerSuite
     with MockitoSugar {
 
-  val mockRunModeConf: Configuration     = mock[Configuration]
-  val mockEnvironment: Environment       = mock[Environment]
-  val mockAppConfig: ApplicationConfig   = mock[ApplicationConfig]
-  val mockAuditConnector: AuditConnector = mock[AuditConnector]
-  val mockHttpClient: HttpClientV2       = mock[HttpClientV2]
-  val mockCC: ControllerComponents       = mock[ControllerComponents]
-  val mockBodyParsers: PlayBodyParsers   = mock[PlayBodyParsers]
-  val mockMetrics: Metrics               = mock[Metrics]
+  lazy val mockRunModeConf: Configuration     = mock[Configuration]
+  lazy val mockEnvironment: Environment       = mock[Environment]
+  lazy val mockAppConfig: ApplicationConfig   = mock[ApplicationConfig]
+  lazy val mockAuditConnector: AuditConnector = mock[AuditConnector]
+  lazy val mockHttpClient: HttpClientV2       = mock[HttpClientV2]
+  lazy val mockCC: ControllerComponents       = mock[ControllerComponents]
+  lazy val mockBodyParsers: PlayBodyParsers   = mock[PlayBodyParsers]
+  lazy val mockMetrics: Metrics               = mock[Metrics]
 
-  val maxRetries        = 10
-  val initialWaitMs     = 10
-  val waitFactor: Float = 1.5f
+  lazy val maxRetries        = 10
+  lazy val initialWaitMs     = 10
+  lazy val waitFactor: Float = 1.5f
 
-  implicit val apiRetryHelper: ApiRetryHelper = new ApiRetryHelper(as = app.actorSystem, mockAppConfig)
-  implicit val hc: HeaderCarrier              = HeaderCarrier()
-  implicit val ec: ExecutionContext           = app.injector.instanceOf[ExecutionContext]
+  lazy implicit val apiRetryHelper: ApiRetryHelper = new ApiRetryHelper(as = app.actorSystem, mockAppConfig)
+  lazy implicit val hc: HeaderCarrier              = HeaderCarrier()
+  lazy implicit val ec: ExecutionContext           = app.injector.instanceOf[ExecutionContext]
 
   when {
     mockAppConfig.maxAttempts

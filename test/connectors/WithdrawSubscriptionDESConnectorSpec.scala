@@ -38,7 +38,13 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
     PatienceConfig(timeout = Span(5, Seconds), interval = Span(500, Millis))
 
   val withdrawSubscriptionConnector      =
-    new WithdrawSubscriptionDESConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
+    new WithdrawSubscriptionDESConnector(
+      mockAppConfig,
+      mockAuditConnector,
+      mockHttpClient,
+      mockMetrics,
+      apiRetryHelper
+    ) {
       override private[connectors] val baseUrl: String = "http://localhost:1234"
       override private[connectors] val token: String   = "token"
       override private[connectors] val env: String     = "ist0"
@@ -82,7 +88,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest)) { result =>
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest)) { result =>
         result mustEqual successModel
       }
 
@@ -107,7 +113,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest).failed) {
         case HttpStatusException(status, body) =>
           status mustEqual BAD_REQUEST
           body.getOrElse("").isEmpty mustEqual true
@@ -128,7 +134,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.failed(new Exception("message")))
-      whenReady(withdrawSubscriptionConnector.withdrawal(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest).failed) {
         case HttpStatusException(status, body) =>
           status must be(INTERNAL_SERVER_ERROR)
           body   must be(Some("message"))

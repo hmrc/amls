@@ -18,11 +18,12 @@ package connectors.des
 
 import audit.DeregisterSubscriptionEvent
 import config.ApplicationConfig
+import connectors.PostConnector
 import exceptions.HttpStatusException
 import metrics.{API10, Metrics}
 import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse}
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
-import play.api.libs.json.{JsSuccess, Json, Writes}
+import play.api.libs.json.{JsSuccess, Json}
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps}
@@ -38,22 +39,13 @@ class DeregisterSubscriptionDESConnector @Inject() (
   override private[connectors] val appConfig: ApplicationConfig,
   private[connectors] val ac: AuditConnector,
   private[connectors] val httpClientV2: HttpClientV2,
-  private[connectors] val metrics: Metrics
-) extends DESConnector {
+  private[connectors] val metrics: Metrics,
+  private[connectors] val apiRetryHelper: ApiRetryHelper
+) extends PostConnector[DeregisterSubscriptionRequest, DeregisterSubscriptionResponse](apiRetryHelper)
+    with DESConnector {
 
-  def deregistration(amlsRegistrationNumber: String, data: DeregisterSubscriptionRequest)(implicit
+  override def interact(amlsRegistrationNumber: String, data: DeregisterSubscriptionRequest)(implicit
     ec: ExecutionContext,
-    wr1: Writes[DeregisterSubscriptionRequest],
-    wr2: Writes[DeregisterSubscriptionResponse],
-    hc: HeaderCarrier,
-    apiRetryHelper: ApiRetryHelper
-  ): Future[DeregisterSubscriptionResponse] =
-    apiRetryHelper.doWithBackoff(() => deregistrationFunction(amlsRegistrationNumber, data))
-
-  private def deregistrationFunction(amlsRegistrationNumber: String, data: DeregisterSubscriptionRequest)(implicit
-    ec: ExecutionContext,
-    wr1: Writes[DeregisterSubscriptionRequest],
-    wr2: Writes[DeregisterSubscriptionResponse],
     hc: HeaderCarrier
   ): Future[DeregisterSubscriptionResponse] = {
     val prefix     = "[DeregisterSubscriptionConnector][deregistration]"

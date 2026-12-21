@@ -69,7 +69,7 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
     "successfully return success response on valid request" in new Fixture {
 
       when(
-        mockDeregConnector.deregistration(any(), any())(any(), any(), any(), any(), any())
+        mockDeregConnector.connect(any(), any())(any(), any())
       ) thenReturn Future.successful(success)
 
       private val result =
@@ -99,7 +99,7 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
     "return failed response on exception" in new Fixture {
 
       when(
-        mockDeregConnector.deregistration(any(), any())(any(), any(), any(), any(), any())
+        mockDeregConnector.connect(any(), any())(any(), any())
       ) thenReturn Future.failed(HttpStatusException(INTERNAL_SERVER_ERROR, Some("message")))
 
       whenReady(

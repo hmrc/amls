@@ -37,13 +37,19 @@ import scala.concurrent.Future
 class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsReferenceNumberGenerator {
 
   val connector                          =
-    new DeregisterSubscriptionDESConnector(mockAppConfig, mockAuditConnector, mockHttpClient, mockMetrics) {
+    new DeregisterSubscriptionDESConnector(
+      mockAppConfig,
+      mockAuditConnector,
+      mockHttpClient,
+      mockMetrics,
+      apiRetryHelper
+    ) {
       override private[connectors] val baseUrl: String = "http://localhost:1234"
       override private[connectors] val token: String   = "token"
       override private[connectors] val env: String     = "ist0"
       override private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl"
     }
-  val mockApiRetryHelper                 = mock[ApiRetryHelper]
+//  val mockApiRetryHelper                 = mock[ApiRetryHelper]
   val mockRequestBuilder: RequestBuilder = mock[RequestBuilder]
   val successModel                       = DeregisterSubscriptionResponse("2016-09-17T09:30:47Z")
   val mockTimer                          = mock[Timer.Context]
@@ -84,7 +90,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
 
-      whenReady(connector.deregistration(amlsRegistrationNumber, testRequest)) {
+      whenReady(connector.connect(amlsRegistrationNumber, testRequest)) {
         _ mustEqual successModel
       }
     }
@@ -110,7 +116,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(connector.deregistration(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(connector.connect(amlsRegistrationNumber, testRequest).failed) {
         case HttpStatusException(status, body) =>
           status                     must be(BAD_REQUEST)
           body.getOrElse("").isEmpty must be(true)
@@ -135,7 +141,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
 
       whenReady(
         connector
-          .deregistration(
+          .connect(
             amlsRegistrationNumber,
             testRequest
           )

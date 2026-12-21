@@ -17,8 +17,8 @@
 package controllers
 
 import connectors.des.WithdrawSubscriptionDESConnector
-import models.des.WithdrawSubscriptionRequest
-import play.api.libs.json._
+import models.des.{WithdrawSubscriptionRequest, WithdrawSubscriptionResponse}
+import play.api.libs.json.*
 import play.api.mvc.{Action, ControllerComponents, PlayBodyParsers}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import utils.{ApiRetryHelper, AuthAction, ControllerHelper}
@@ -43,7 +43,7 @@ class WithdrawSubscriptionController @Inject() (
         case Right(amlsRegistrationNumber) =>
           Json.fromJson[WithdrawSubscriptionRequest](request.body) match {
             case JsSuccess(body, _) =>
-              connector.withdrawal(amlsRegistrationNumber.regNum, body) map { response =>
+              connector.connect(amlsRegistrationNumber.regNum, body) map { response =>
                 Ok(Json.toJson(response))
               }
             case JsError(errors)    =>
