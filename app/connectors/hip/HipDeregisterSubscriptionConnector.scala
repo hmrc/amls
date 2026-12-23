@@ -17,7 +17,7 @@
 package connectors.hip
 
 import config.ApplicationConfig
-import connectors.PostConnector
+import connectors.CrudConnector
 import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.http.client.HttpClientV2
@@ -30,12 +30,12 @@ class HipDeregisterSubscriptionConnector @Inject() (
   http: HttpClientV2,
   val appConfig: ApplicationConfig,
   apiRetryHelper: ApiRetryHelper
-) extends PostConnector[DeregisterSubscriptionRequest, DeregisterSubscriptionResponse](apiRetryHelper)
+) extends CrudConnector[DeregisterSubscriptionRequest, DeregisterSubscriptionResponse](apiRetryHelper)
     with HipConnector {
 
   override def interact(
     amlsRegistrationNumber: String,
-    data: DeregisterSubscriptionRequest
+    requestBody: Option[DeregisterSubscriptionRequest]
   )(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier

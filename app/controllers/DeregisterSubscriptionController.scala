@@ -16,7 +16,10 @@
 
 package controllers
 
+import cats.syntax.option.*
+import config.ApplicationConfig
 import connectors.des.DeregisterSubscriptionDESConnector
+import connectors.hip.HipDeregisterSubscriptionConnector
 import domain.AmlsRegistrationNumber
 import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse}
 import play.api.libs.json.*
@@ -29,13 +32,18 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class DeregisterSubscriptionController @Inject() (
   deregisterSubscriptionDESConnector: DeregisterSubscriptionDESConnector,
+  hipDeregisterSubscriptionConnector: HipDeregisterSubscriptionConnector,
   implicit val apiRetryHelper: ApiRetryHelper,
   authAction: AuthAction,
   bodyParsers: PlayBodyParsers,
+  config: ApplicationConfig,
   val cc: ControllerComponents
 )(implicit executionContext: ExecutionContext)
     extends BackendController(cc)
     with ControllerHelper {
+
+  private val connector =
+    if (config.hipSubscriptions) hipDeregisterSubscriptionConnector else deregisterSubscriptionDESConnector
 
   def deregistration(accountType: String, ref: String, amlsRegistrationNumber: String): Action[JsValue] =
     authAction.async(bodyParsers.json) { implicit request =>
@@ -43,9 +51,9 @@ class DeregisterSubscriptionController @Inject() (
         case Right(amlsRegistrationNumber) =>
           Json.fromJson[DeregisterSubscriptionRequest](request.body) match {
             case JsSuccess(body, _) =>
-              deregisterSubscriptionDESConnector.connect(
+              connector.connect(
                 amlsRegistrationNumber.regNum,
-                body
+                body.some
               ) map { response =>
                 Ok(Json.toJson(response))
               }

@@ -17,6 +17,7 @@
 package controllers
 
 import connectors.des.WithdrawSubscriptionDESConnector
+import connectors.hip.HipWithdrawSubscriptionConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import models.des.WithdrawSubscriptionResponse
@@ -34,10 +35,13 @@ class WithdrawSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReference
 
   trait Fixture {
     lazy val desConnector = mock[WithdrawSubscriptionDESConnector]
+    lazy val hipConnector = mock[HipWithdrawSubscriptionConnector]
     val controller        = new WithdrawSubscriptionController(
-      connector = desConnector,
+      desConnector = desConnector,
+      hipConnector = hipConnector,
       authAction = authAction,
       bodyParsers = mockBodyParsers,
+      config = mockAppConfig,
       cc = mockCC
     )
   }

@@ -17,6 +17,7 @@
 package controllers
 
 import connectors.des.DeregisterSubscriptionDESConnector
+import connectors.hip.HipDeregisterSubscriptionConnector
 import exceptions.HttpStatusException
 import generators.AmlsReferenceNumberGenerator
 import models.des.DeregisterSubscriptionResponse
@@ -33,13 +34,16 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
   val authAction: AuthAction = SuccessfulAuthAction
 
   trait Fixture {
-    lazy val mockDeregConnector: DeregisterSubscriptionDESConnector = mock[DeregisterSubscriptionDESConnector]
+    lazy val mockDesDeregConnector: DeregisterSubscriptionDESConnector = mock[DeregisterSubscriptionDESConnector]
+    lazy val mockHipDeregConnector: HipDeregisterSubscriptionConnector = mock[HipDeregisterSubscriptionConnector]
 
     val deregisterSubscriptionController = new DeregisterSubscriptionController(
-      deregisterSubscriptionDESConnector = mockDeregConnector,
+      deregisterSubscriptionDESConnector = mockDesDeregConnector,
+      hipDeregisterSubscriptionConnector = mockHipDeregConnector,
       apiRetryHelper = mock[ApiRetryHelper],
       authAction = authAction,
       bodyParsers = mockBodyParsers,
+      config = mockAppConfig,
       cc = mockCC
     )
   }
@@ -69,7 +73,7 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
     "successfully return success response on valid request" in new Fixture {
 
       when(
-        mockDeregConnector.connect(any(), any())(any(), any())
+        mockDesDeregConnector.connect(any(), any())(any(), any())
       ) thenReturn Future.successful(success)
 
       private val result =
@@ -99,7 +103,7 @@ class DeregisterSubscriptionControllerSpec extends AmlsBaseSpec with AmlsReferen
     "return failed response on exception" in new Fixture {
 
       when(
-        mockDeregConnector.connect(any(), any())(any(), any())
+        mockDesDeregConnector.connect(any(), any())(any(), any())
       ) thenReturn Future.failed(HttpStatusException(INTERNAL_SERVER_ERROR, Some("message")))
 
       whenReady(

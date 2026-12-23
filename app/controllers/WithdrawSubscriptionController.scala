@@ -16,26 +16,34 @@
 
 package controllers
 
+import cats.syntax.option.*
+import config.ApplicationConfig
 import connectors.des.WithdrawSubscriptionDESConnector
+import connectors.hip.HipWithdrawSubscriptionConnector
+import domain.AmlsRegistrationNumber
 import models.des.{WithdrawSubscriptionRequest, WithdrawSubscriptionResponse}
 import play.api.libs.json.*
 import play.api.mvc.{Action, ControllerComponents, PlayBodyParsers}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import utils.{ApiRetryHelper, AuthAction, ControllerHelper}
-import domain.AmlsRegistrationNumber
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class WithdrawSubscriptionController @Inject() (
-  connector: WithdrawSubscriptionDESConnector,
+  desConnector: WithdrawSubscriptionDESConnector,
+  hipConnector: HipWithdrawSubscriptionConnector,
   authAction: AuthAction,
   bodyParsers: PlayBodyParsers,
+  config: ApplicationConfig,
   val cc: ControllerComponents
 )(implicit val apiRetryHelper: ApiRetryHelper, executionContext: ExecutionContext)
     extends BackendController(cc)
     with ControllerHelper {
+
+  private val connector =
+    if (config.hipSubscriptions) hipConnector else desConnector
 
   def withdrawal(accountType: String, ref: String, amlsRegistrationNumber: String): Action[JsValue] =
     authAction.async(bodyParsers.json) { implicit request =>
@@ -43,7 +51,7 @@ class WithdrawSubscriptionController @Inject() (
         case Right(amlsRegistrationNumber) =>
           Json.fromJson[WithdrawSubscriptionRequest](request.body) match {
             case JsSuccess(body, _) =>
-              connector.connect(amlsRegistrationNumber.regNum, body) map { response =>
+              connector.connect(amlsRegistrationNumber.regNum, body.some) map { response =>
                 Ok(Json.toJson(response))
               }
             case JsError(errors)    =>

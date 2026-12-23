@@ -16,6 +16,7 @@
 
 package connectors
 
+import cats.syntax.option._
 import com.codahale.metrics.Timer
 import connectors.des.WithdrawSubscriptionDESConnector
 import exceptions.HttpStatusException
@@ -88,7 +89,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest)) { result =>
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest.some)) { result =>
         result mustEqual successModel
       }
 
@@ -113,7 +114,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest.some).failed) {
         case HttpStatusException(status, body) =>
           status mustEqual BAD_REQUEST
           body.getOrElse("").isEmpty mustEqual true
@@ -134,7 +135,7 @@ class WithdrawSubscriptionDESConnectorSpec extends AmlsBaseSpec {
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.failed(new Exception("message")))
-      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(withdrawSubscriptionConnector.connect(amlsRegistrationNumber, testRequest.some).failed) {
         case HttpStatusException(status, body) =>
           status must be(INTERNAL_SERVER_ERROR)
           body   must be(Some("message"))

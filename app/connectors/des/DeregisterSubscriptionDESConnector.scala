@@ -18,7 +18,7 @@ package connectors.des
 
 import audit.DeregisterSubscriptionEvent
 import config.ApplicationConfig
-import connectors.PostConnector
+import connectors.CrudConnector
 import exceptions.HttpStatusException
 import metrics.{API10, Metrics}
 import models.des.{DeregisterSubscriptionRequest, DeregisterSubscriptionResponse}
@@ -41,17 +41,18 @@ class DeregisterSubscriptionDESConnector @Inject() (
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics,
   private[connectors] val apiRetryHelper: ApiRetryHelper
-) extends PostConnector[DeregisterSubscriptionRequest, DeregisterSubscriptionResponse](apiRetryHelper)
+) extends CrudConnector[DeregisterSubscriptionRequest, DeregisterSubscriptionResponse](apiRetryHelper)
     with DESConnector {
 
-  override def interact(amlsRegistrationNumber: String, data: DeregisterSubscriptionRequest)(implicit
+  override def interact(amlsRegistrationNumber: String, requestBody: Option[DeregisterSubscriptionRequest])(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier
   ): Future[DeregisterSubscriptionResponse] = {
+    val body       = requestBody.getOrElse(throw new IllegalArgumentException("empty Option[DeregisterSubscriptionRequest]"))
     val prefix     = "[DeregisterSubscriptionConnector][deregistration]"
     val bodyParser = JsonParsed[DeregisterSubscriptionResponse]
     val timer      = metrics.timer(API10)
-    logger.debug(s"$prefix - Request body: ${Json.toJson(data)}")
+    logger.debug(s"$prefix - Request body: ${Json.toJson(requestBody)}")
 
     val audit: Audit = new Audit(AuditHelper.appName, ac)
 
@@ -59,7 +60,7 @@ class DeregisterSubscriptionDESConnector @Inject() (
     httpClientV2
       .post(url"$url")
       .setHeader(desHeaders: _*)
-      .withBody(Json.toJson(data))
+      .withBody(Json.toJson(body))
       .execute[HttpResponse]
       .map { response =>
         timer.stop()
@@ -67,11 +68,11 @@ class DeregisterSubscriptionDESConnector @Inject() (
         response
       }
       .flatMap {
-        case r @ status(OK) & bodyParser(JsSuccess(body: DeregisterSubscriptionResponse, _)) =>
+        case r @ status(OK) & bodyParser(JsSuccess(json: DeregisterSubscriptionResponse, _)) =>
           metrics.success(API10)
-          audit.sendDataEvent(DeregisterSubscriptionEvent(amlsRegistrationNumber, data, body))
+          audit.sendDataEvent(DeregisterSubscriptionEvent(amlsRegistrationNumber, body, json))
           logHttpResponse(prefix, r, success = true)
-          Future.successful(body)
+          Future.successful(json)
         case r @ status(s)                                                                   =>
           metrics.failed(API10)
           logHttpResponse(prefix, r, success = false)

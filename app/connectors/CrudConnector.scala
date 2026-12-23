@@ -21,20 +21,20 @@ import utils.ApiRetryHelper
 
 import scala.concurrent.{ExecutionContext, Future}
 
-abstract class PostConnector[Req, Res](apiRetryHelper: ApiRetryHelper) {
+abstract class CrudConnector[Req, Res](apiRetryHelper: ApiRetryHelper) {
 
   def connect(
     amlsRegistrationNumber: String,
-    data: Req
+    requestBody: Option[Req] = None
   )(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier
   ): Future[Res] =
-    apiRetryHelper.doWithBackoff[Res](() => interact(amlsRegistrationNumber, data))
+    apiRetryHelper.doWithBackoff[Res](() => interact(amlsRegistrationNumber, requestBody))
 
   def interact(
     amlsRegistrationNumber: String,
-    data: Req
+    requestBody: Option[Req]
   )(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier

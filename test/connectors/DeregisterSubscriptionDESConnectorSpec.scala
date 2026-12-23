@@ -16,6 +16,7 @@
 
 package connectors
 
+import cats.syntax.option._
 import com.codahale.metrics.Timer
 import connectors.des.DeregisterSubscriptionDESConnector
 import exceptions.HttpStatusException
@@ -90,7 +91,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
 
-      whenReady(connector.connect(amlsRegistrationNumber, testRequest)) {
+      whenReady(connector.connect(amlsRegistrationNumber, testRequest.some)) {
         _ mustEqual successModel
       }
     }
@@ -116,7 +117,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
       when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(response))
-      whenReady(connector.connect(amlsRegistrationNumber, testRequest).failed) {
+      whenReady(connector.connect(amlsRegistrationNumber, testRequest.some).failed) {
         case HttpStatusException(status, body) =>
           status                     must be(BAD_REQUEST)
           body.getOrElse("").isEmpty must be(true)
@@ -135,7 +136,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
           ("Content-Type", "application/json;charset=utf-8")
         )
       ).thenReturn(mockRequestBuilder)
-      when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest)))(any(), any(), any()))
+      when(mockRequestBuilder.withBody(ArgumentMatchers.eq(Json.toJson(testRequest.some)))(any(), any(), any()))
         .thenReturn(mockRequestBuilder)
       when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.failed(new Exception("message")))
 
@@ -143,7 +144,7 @@ class DeregisterSubscriptionDESConnectorSpec extends AmlsBaseSpec with AmlsRefer
         connector
           .connect(
             amlsRegistrationNumber,
-            testRequest
+            testRequest.some
           )
           .failed,
         timeout(Span(2, Seconds))

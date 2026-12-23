@@ -18,7 +18,7 @@ package connectors.des
 
 import audit.WithdrawSubscriptionEvent
 import config.ApplicationConfig
-import connectors.PostConnector
+import connectors.CrudConnector
 import connectors.des.DESConnector
 import exceptions.HttpStatusException
 import metrics.{API8, Metrics}
@@ -42,17 +42,19 @@ class WithdrawSubscriptionDESConnector @Inject() (
   private[connectors] val httpClientV2: HttpClientV2,
   private[connectors] val metrics: Metrics,
   private[connectors] val apiRetryHelper: ApiRetryHelper
-) extends PostConnector[WithdrawSubscriptionRequest, WithdrawSubscriptionResponse](apiRetryHelper)
+) extends CrudConnector[WithdrawSubscriptionRequest, WithdrawSubscriptionResponse](apiRetryHelper)
     with DESConnector {
 
-  override def interact(amlsRegistrationNumber: String, data: WithdrawSubscriptionRequest)(implicit
+  override def interact(amlsRegistrationNumber: String, requestBody: Option[WithdrawSubscriptionRequest])(implicit
     ec: ExecutionContext,
     hc: HeaderCarrier
   ): Future[WithdrawSubscriptionResponse] = {
+    // todo update tests to intercept..
+    val body       = requestBody.getOrElse(throw new IllegalArgumentException("empty Option[WithdrawSubscriptionRequest]"))
     val prefix     = "[WithdrawSubscriptionConnector][withdrawal]"
     val bodyParser = JsonParsed[WithdrawSubscriptionResponse]
     val timer      = metrics.timer(API8)
-    logger.debug(s"$prefix - Request body: ${Json.toJson(data)}")
+    logger.debug(s"$prefix - Request body: ${Json.toJson(requestBody)}")
 
     val audit: Audit = new Audit(AuditHelper.appName, ac)
 
@@ -60,7 +62,7 @@ class WithdrawSubscriptionDESConnector @Inject() (
     httpClientV2
       .post(url"$url")
       .setHeader(desHeaders: _*)
-      .withBody(Json.toJson(data))
+      .withBody(Json.toJson(requestBody))
       .execute[HttpResponse]
       .map { response =>
         timer.stop()
@@ -68,11 +70,11 @@ class WithdrawSubscriptionDESConnector @Inject() (
         response
       }
       .flatMap {
-        case r @ status(OK) & bodyParser(JsSuccess(body: WithdrawSubscriptionResponse, _)) =>
+        case r @ status(OK) & bodyParser(JsSuccess(json: WithdrawSubscriptionResponse, _)) =>
           metrics.success(API8)
-          audit.sendDataEvent(WithdrawSubscriptionEvent(amlsRegistrationNumber, data, body))
+          audit.sendDataEvent(WithdrawSubscriptionEvent(amlsRegistrationNumber, body, json))
           logHttpResponse(prefix, r, success = true)
-          Future.successful(body)
+          Future.successful(json)
         case r @ status(s)                                                                 =>
           metrics.failed(API8)
           logHttpResponse(prefix, r, success = false)
