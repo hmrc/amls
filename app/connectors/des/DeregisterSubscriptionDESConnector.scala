@@ -49,7 +49,7 @@ class DeregisterSubscriptionDESConnector @Inject() (
     hc: HeaderCarrier
   ): Future[DeregisterSubscriptionResponse] = {
     val body       = requestBody.getOrElse(throw new IllegalArgumentException("empty Option[DeregisterSubscriptionRequest]"))
-    val prefix     = "[DeregisterSubscriptionConnector][deregistration]"
+    val prefix     = "[DeregisterSubscriptionDesConnector][deregistration]"
     val bodyParser = JsonParsed[DeregisterSubscriptionResponse]
     val timer      = metrics.timer(API10)
     logger.debug(s"$prefix - Request body: ${Json.toJson(requestBody)}")

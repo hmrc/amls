@@ -25,6 +25,7 @@ import utils.HttpResponseHelper
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 trait HipConnector extends HttpResponseHelper with Logging {
 
@@ -34,10 +35,10 @@ trait HipConnector extends HttpResponseHelper with Logging {
   private[connectors] val requestUrl      = "anti-money-laundering/subscription"
   private[connectors] val fullUrl: String = s"$baseUrl/$requestUrl"
 
-  protected def hipHeaders(correlationId: String): Seq[(String, String)] =
+  protected def hipHeaders: Seq[(String, String)] =
     Seq(
       HeaderNames.ACCEPT      -> MimeTypes.JSON,
-      "correlationid"         -> correlationId,
+      "correlationid"         -> UUID.randomUUID().toString,
       "X-Originating-System"  -> "MDTP",
       "X-Receipt-Date"        -> DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)),
       "X-Transmitting-System" -> "HIP",
